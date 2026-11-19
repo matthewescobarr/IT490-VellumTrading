@@ -110,7 +110,7 @@ if ($action === 'save') {
 }
 
 try {
-	$client = new rabbitMQClient('testRabbitMQ.ini', 'testServer');
+	$client = new rabbitMQClient('testRabbitMQ.ini', 'database');
 	$response = $client->send_request($request);
 
 	if (!is_array($response) || ($response['success'] ?? false) !== true) {

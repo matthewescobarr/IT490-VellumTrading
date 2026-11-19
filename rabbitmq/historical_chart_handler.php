@@ -52,7 +52,7 @@ if ($sessionKey === '') {
 }
 
 try {
-	$client = new rabbitMQClient('testRabbitMQ.ini', 'testServer');
+	$client = new rabbitMQClient('testRabbitMQ.ini', 'database');
 	$response = $client->send_request([
 		'type' => 'get_portfolio_history',
 		'sessionKey' => $sessionKey
