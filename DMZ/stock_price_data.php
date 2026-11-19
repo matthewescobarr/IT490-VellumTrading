@@ -131,6 +131,49 @@ function getStockPrice($symbol)
     ];
 }
 
+function getStockIndustry($symbol)
+{
+    $symbol = strtoupper(trim($symbol));
+
+    $url = 'https://finnhub.io/api/v1/stock/profile2?symbol=' . rawurlencode($symbol);
+
+    $ch = curl_init($url);
+
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => [
+            'X-Finnhub-Token: ' . getenv('FINNHUB_API_KEY'),
+        ],
+    ]);
+
+    $body = curl_exec($ch);
+    $httpStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    curl_close($ch);
+
+    $data = json_decode($body ?: '', true);
+
+    if ($httpStatus !== 200 || empty($data['finnhubIndustry'])) {
+        return [
+            'success' => false,
+            'symbol' => $symbol,
+            'error' => 'Unable to retrieve industry information.',
+            'http_status' => $httpStatus,
+            'source' => 'Finnhub',
+        ];
+    }
+
+    return [
+        'success' => true,
+        'symbol' => $symbol,
+        'industry' => $data['finnhubIndustry'],
+        'source' => 'Finnhub',
+        'retrieved_at' => gmdate('Y-m-d\TH:i:s\Z'),
+    ];
+}
+
 // Closing prices for historical charts
 function getHistoricalChart($symbol, $timeframe = '1Day', $start = null, $end = null)
 {
