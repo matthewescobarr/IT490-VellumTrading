@@ -25,9 +25,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-
             // Send login information to the backend
-            fetch("http://100.110.65.121/login_handler.php", {
+            fetch("/login_handler.php", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -171,7 +170,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
             // send registration information to the backend
-            fetch("http://100.110.65.121/register_handler.php", {
+            fetch("/register_handler.php", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"

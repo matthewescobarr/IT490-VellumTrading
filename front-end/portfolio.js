@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // get the current price of a stock from James's handler
     async function getStockPrice(symbol) {
         const data = await sendRequest(
-            "http://100.110.65.121/stock_price_handler.php",
+            "/stock_price_handler.php",
             {
                 symbol: symbol
             }
@@ -107,7 +107,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // send a request to James's portfolio handler
         const data = await sendRequest(
-            "http://100.110.65.121/portfolio_handler.php",
+            "/portfolio_handler.php",
             {
                 action: "get",
                 sessionKey: sessionKey
@@ -238,9 +238,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
-// ==========================================
-// PORTFOLIO HISTORICAL PERFORMANCE GRAPH
-// ==========================================
+
+// Historical graph
 
 const portfolioPage = document.getElementById("portfolioPage");
 

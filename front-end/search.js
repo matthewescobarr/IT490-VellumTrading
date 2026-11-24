@@ -23,7 +23,7 @@ if (stockSearchForm) {
 
         try {
             const response = await fetch(
-                "http://100.110.65.121/stock_price_handler.php",
+                "/stock_price_handler.php",
                 {
                     method: "POST",
                     headers: {
