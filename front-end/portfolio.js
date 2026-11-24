@@ -269,7 +269,7 @@ if (portfolioPage) {
         try {
 
             const response = await fetch(
-                "http://100.110.65.121/historical_chart_handler.php",
+                "/historical_chart_handler.php",
                 {
                     method: "POST",
 
