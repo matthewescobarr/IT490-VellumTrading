@@ -4,7 +4,7 @@
 require_once('path.inc');
 require_once('get_host_info.inc');
 require_once('rabbitMQLib.inc');
-
+/*
 function sendDatabaseRequest($request)
 {
 	static $client = null;
@@ -15,7 +15,23 @@ function sendDatabaseRequest($request)
    // $client = new rabbitMQClient("testRabbitMQ.ini", "database");
    // return $client->send_request($request);
 }
+*/
+function sendDatabaseRequest($request)
+{
+    static $client = null;
 
+    echo "FORWARDING TO DATABASE: " . $request['type'] . PHP_EOL;
+
+    if ($client === null) {
+        $client = new rabbitMQClient('testRabbitMQ.ini', 'database');
+    }
+
+    $response = $client->send_request($request);
+
+    echo "DATABASE RESPONSE RECEIVED" . PHP_EOL;
+
+    return $response;
+}
 function sendDmzRequest($request)
 {
 	$client = new rabbitMQClient("testRabbitMQ.ini", "dmz");
@@ -109,6 +125,34 @@ function doStockPrice($symbol)
     ];
 }
 
+function doStockQuote($symbol)
+{
+	if (!is_string($symbol) || trim($symbol) === '') {
+	return [	
+		"success" => false,
+		"error" => [
+			"code" => "missing_symbol",
+			"message" => "a stock symbol is required"
+			]
+		];
+	}
+	$response = sendDmzRequest([
+		"type" => "stock_quote",
+		"symbol" => strtoupper(trim($symbol))
+	]);
+	if (is_array($response)) {
+		return $response;
+	}
+
+	return [
+		"success" => false,
+		"error" => [
+			"code" => "invalid dmz_response",
+			"message" => "dmz returned unexpected response"
+			]
+		];
+	}
+
 function requestProcessor($request)
 {
     if (!is_array($request) || !isset($request['type'])) {
@@ -161,6 +205,15 @@ function requestProcessor($request)
                 ];
             }
             return doStockPrice($request['symbol']);
+	case "stock_quote":
+		if(empty($request['symbol']) || !is_string($request['symbol'])) {
+			return [
+				"success" => false,
+				"message" => "a valid stock symbol is required"
+			];
+		}
+		return doStockQuote($request['symbol']);
+
 	case "trade":
 		if (
 			empty($request['sessionKey']) || 

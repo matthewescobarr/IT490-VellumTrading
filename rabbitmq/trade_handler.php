@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-$allowed_origin = ['http://www.sample.com', 'http://100.115.133.49'];
+$allowed_origin = ['http://www.sample.com', 'http://100.115.133.49', 'http://www.vellumtrading.com', 'https://www.vellumtrading.com'];
 
 if (isset($_SERVER['HTTP_ORIGIN']) &&
    in_array( $_SERVER['HTTP_ORIGIN'], $allowed_origin, true)) {
@@ -196,9 +196,10 @@ try {
 	//get current stock price
 	$dmzClient = new rabbitMQClient('testRabbitMQ.ini', 'dmz');
 	$quote = $dmzClient->send_request([
-		'type' => 'stock_quote',
+		'type' => 'stock_price',
 		'symbol' => $symbol
-	]);
+	]); 
+	error_log('DMZ STOCK PRICE RESPONSE: ' . print_r($quote, true)); //delete
 	if (!is_array($quote) || ($quote['success'] ?? false) !== true) {
 		respond(502, [
 			'success' => false,

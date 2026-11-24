@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-$allowed_origin = ['http://www.sample.com', 'http://100.115.133.49'];
+$allowed_origin = ['http://www.sample.com', 'http://100.115.133.49', 'http://www.vellumtrading.com', 'https://www.vellumtrading.com'];
 
 if (isset($_SERVER['HTTP_ORIGIN']) &&
    in_array( $_SERVER['HTTP_ORIGIN'], $allowed_origin, true)) {

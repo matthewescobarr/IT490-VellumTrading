@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-$allowed_origin = ['http://www.sample.com', 'http://100.115.133.49'];
+$allowed_origin = ['http://www.sample.com', 'http://100.115.133.49', 'http://www.vellumtrading.com', 'https://www.vellumtrading.com'];
 
 if (isset($_SERVER['HTTP_ORIGIN']) &&
    in_array( $_SERVER['HTTP_ORIGIN'], $allowed_origin, true)) {
@@ -49,8 +49,9 @@ $request['password'] = $data['password'];
 
 $client = new rabbitMQClient("testRabbitMQ.ini", "testServer");
 
+error_log("LOGIN HANDLER: Sending RabbitMQ request"); //delete
 $response = $client->send_request($request);
-
+error_log("LOGIN HANDLER: RabbitMQ response received"); //delete
 echo json_encode($response);
 
 ?>
