@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/path.inc';
 require_once __DIR__ . '/get_host_info.inc';
 require_once __DIR__ . '/rabbitMQLib.inc';
+require_once __DIR__ . '/email_handler.php';
 
 function respond(int $status, array $body): void
 {
@@ -236,7 +237,24 @@ try {
 		]);
 	}
 
+	$emailSent = false;
 
+	if (!empty($tradeResponse['email'])) {
+		$price = $action === 'buy' ? $quote['ask'] : $quote['bid'];
+		try {
+			$emailSent = sendTradeConfirmation(
+				$tradeResponse['email'],
+				$symbol,
+				$action,
+				(int)$quantity,
+				(float)$price
+			);
+		} catch (Throwable $e) {
+			error_log('Email failed: ' . $e->getMessage());
+		}
+	}
+
+	unset($tradeResponse['email']);
 
 	//retrieve updated portfolio, calculate value, and save
 	try {
@@ -262,7 +280,8 @@ try {
 			'bid' => (float)$quote['bid'],
 			'ask' => (float)$quote['ask']
 		],
-		'portfolio_snapshot' => $snapshot
+		'portfolio_snapshot' => $snapshot,
+		'email_notification_sent' => $emailSent
 	]);
 } catch (Throwable $e) {
 	error_log('trade_handler.php: ' . $e->getMessage());
