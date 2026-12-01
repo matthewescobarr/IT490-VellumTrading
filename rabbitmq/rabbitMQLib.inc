@@ -2,6 +2,26 @@
 
 require_once('get_host_info.inc');
 
+function rabbitMQCloseResources($channel, $conn)
+{
+	if ($channel instanceof AMQPChannel) {
+		try {
+			$channel->close();
+		} catch (Throwable $e) {
+			error_log("rabbitmq channel cleanup failed: " . $e->getMessage());
+		}
+	}
+	if ($conn instanceof AMQPConnection) {
+		try {
+			if ($conn->isConnected()) {
+				$conn->disconnect();
+			}
+		} catch (Throwable $e) {
+			error_log("rabbitmq connection cleanup failed: " . $e->getMessage());
+		}
+	}
+}
+
 class rabbitMQServer
 {
 	private $machine = "";
@@ -44,6 +64,8 @@ class rabbitMQServer
       return;
     }
     $this->conn_queue->ack($msg->getDeliveryTag());
+    $conn = null;
+    $channel = null;
 		try
 		{
 			if ($msg->getReplyTo())
@@ -94,6 +116,9 @@ $default_exchange->publish(
 			// ampq throws exception if get fails...
             echo "error: rabbitMQServer: process_message: exception caught: ".$e;
 		}
+		finally {
+			rabbitMQCloseResources ($channel, $conn);
+		}
 		// message does not require a response, send ack immediately
 		$body = $msg->getBody();
 		$payload = json_decode($body, true);
@@ -102,7 +127,7 @@ $default_exchange->publish(
 			call_user_func($this->callback,$payload);
 		}
 		echo "processed one-way message\n";
-	}
+	} 
 
 	function process_requests($callback)
 	{
@@ -201,6 +226,8 @@ class rabbitMQClient
 		$uid = uniqid();
 
 		$json_message = json_encode($message);
+		$conn = null;
+		$channel = null;
 		try
 		{
       $params = array();
@@ -237,7 +264,14 @@ class rabbitMQClient
 		}
 		catch(Exception $e)
 		{
-			die("failed to send message to exchange: ". $e->getMessage()."\n");
+			throw new RuntimeException(
+				"Failed to send message: ". $e->getMessage(),
+				0,
+				$e
+			);
+		}
+		finally {
+			rabbitMQCloseResources($channel, $conn);
 		}
 	}
 
@@ -251,6 +285,8 @@ class rabbitMQClient
 	function publish($message)
 	{
 		$json_message = json_encode($message);
+		$conn = null;
+		$channel = null;
 		try
 		{
       $params = array();
@@ -272,7 +308,14 @@ class rabbitMQClient
 		}
 		catch(Exception $e)
 		{
-			die("failed to send message to exchange: ". $e->getMessage()."\n");
+			throw new RuntimeException(
+				"failed to publish message: " . $e->getMessage(),
+				0,
+				$e
+			);
+		}
+		finally {
+			rabbitMQCloseResources($channel, $conn);
 		}
 	}
 }
