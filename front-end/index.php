@@ -1,6 +1,11 @@
 <?php
 // Check that user is logged in and has a valid session key
 require_once 'authCheck.php';
+
+// Get the logged-in user's session key
+$sessionKey = $_SESSION['sessionKey']
+    ?? $_SESSION['session_key']
+    ?? '';
 ?>
 
 <!DOCTYPE html>
@@ -92,10 +97,14 @@ require_once 'authCheck.php';
     </nav>
 
 
-    <!-- Main Content -->
-    <main class="container page-container mt-4">
+    <!-- Main Dashboard Content -->
+    <main
+        class="container-fluid page-container mt-4"
+        id="dashboardPage"
+        data-session-key="<?= htmlspecialchars($sessionKey, ENT_QUOTES, 'UTF-8') ?>"
+    >
 
-        <!-- Dashboard Welcome Section -->
+        <!-- Welcome Section -->
         <section class="mb-4">
 
             <h1 class="mb-2">
@@ -103,44 +112,63 @@ require_once 'authCheck.php';
             </h1>
 
             <p class="text-muted">
-                Practice buying and selling stocks here with virtual money.
+                Explore the stock market, practice trading, and
+                stay informed with the latest financial news.
             </p>
 
         </section>
 
 
-        <!-- Market News Section -->
-        <section class="card p-4" id="stock-news-widget">
+        <!-- Stock Market News -->
+        <section class="card p-4 mb-4">
 
             <h2 class="h4 mb-3">
-                Latest Market News
+                Latest Stock Market News
             </h2>
 
-            <ul id="news-list" class="list-group list-group-flush">
-                <li class="list-group-item text-muted">
-                    Loading news...
-                </li>
-            </ul>
+            <p class="text-muted">
+                Stay updated with the latest financial news and
+                stock market developments.
+            </p>
+
+            <div id="news-list">
+
+                <p class="text-muted">
+                    Loading market news...
+                </p>
+
+            </div>
 
         </section>
 
     </main>
 
 
-    <!-- Market News RSS Feed -->
+    <!-- Dashboard JavaScript -->
+    <script src="index.js"></script>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Stock Market News -->
     <script>
 
-        const rssUrl = 'https://www.cnbc.com/id/15839069/device/rss/rss.html';
+    document.addEventListener("DOMContentLoaded", function () {
 
-        const apiUrl =
-            `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+        const newsList = document.getElementById("news-list");
 
-        fetch(apiUrl)
+        const rssURL = "https://www.cnbc.com/id/100003114/device/rss/rss.html";
+
+        const apiURL =
+            "https://api.rss2json.com/v1/api.json?rss_url="
+            + encodeURIComponent(rssURL);
+
+        fetch(apiURL)
 
             .then(response => {
 
                 if (!response.ok) {
-                    throw new Error('Unable to retrieve market news.');
+                    throw new Error("Unable to retrieve news.");
                 }
 
                 return response.json();
@@ -149,37 +177,45 @@ require_once 'authCheck.php';
 
             .then(data => {
 
-                const list = document.getElementById('news-list');
+                newsList.innerHTML = "";
 
-                list.innerHTML = '';
-
-                // Display the top 5 articles
                 if (!data.items || data.items.length === 0) {
-
-                    list.textContent = 'No market news is currently available.';
-                    return;
-
+                    throw new Error("No news available.");
                 }
 
                 data.items.slice(0, 5).forEach(article => {
 
-                    const item = document.createElement('li');
-                    item.className = 'list-group-item py-3';
+                    const newsItem = document.createElement("div");
 
-                    const link = document.createElement('a');
+                    newsItem.className = "mb-3 pb-3 border-bottom";
+
+                    const title = document.createElement("h6");
+                    title.className = "fw-bold";
+
+                    const link = document.createElement("a");
+
                     link.href = article.link;
-                    link.target = '_blank';
-                    link.rel = 'noopener noreferrer';
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
                     link.textContent = article.title;
 
-                    const date = document.createElement('div');
-                    date.className = 'news-date text-muted small mt-1';
-                    date.textContent = new Date(article.pubDate).toLocaleDateString();
+                    link.className = "text-decoration-none";
 
-                    item.appendChild(link);
-                    item.appendChild(date);
+                    title.appendChild(link);
 
-                    list.appendChild(item);
+                    const description = document.createElement("p");
+
+                    description.className = "text-muted small mb-1";
+
+                    description.textContent =
+                        article.description
+                            ? article.description.replace(/<[^>]*>/g, "").substring(0, 180)
+                            : "Read the latest market update.";
+
+                    newsItem.appendChild(title);
+                    newsItem.appendChild(description);
+
+                    newsList.appendChild(newsItem);
 
                 });
 
@@ -187,18 +223,16 @@ require_once 'authCheck.php';
 
             .catch(error => {
 
-                document.getElementById('news-list').textContent =
-                    'Unable to load stock news. Please try again later.';
+                newsList.innerHTML =
+                    '<p class="text-muted">Market news is currently unavailable. Please try again later.</p>';
 
-                console.error('Error fetching RSS feed:', error);
+                console.error("News error:", error);
 
             });
 
+    });
+
     </script>
-
-
-    <!-- Bootstrap JavaScript -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 
