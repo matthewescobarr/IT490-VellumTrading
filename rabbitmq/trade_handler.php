@@ -197,7 +197,7 @@ try {
 	//get current stock price
 	$dmzClient = new rabbitMQClient('testRabbitMQ.ini', 'dmz');
 	$quote = $dmzClient->send_request([
-		'type' => 'stock_price',
+		'type' => 'stock_quote',
 		'symbol' => $symbol
 	]); 
 	error_log('DMZ STOCK PRICE RESPONSE: ' . print_r($quote, true)); //delete
