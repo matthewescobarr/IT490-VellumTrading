@@ -239,19 +239,25 @@ try {
 
 	$emailSent = false;
 
-	if (!empty($tradeResponse['email'])) {
-		$price = $action === 'buy' ? $quote['ask'] : $quote['bid'];
-		try {
-			$emailSent = sendTradeConfirmation(
-				$tradeResponse['email'],
-				$symbol,
-				$action,
-				(int)$quantity,
-				(float)$price
-			);
-		} catch (Throwable $e) {
-			error_log('Email failed: ' . $e->getMessage());
+	try
+	{
+		$emailResponse = $dbClient->sent_request([
+			'type' => 'get_user_email',
+			'sessionKey' => $sessionKey
+		]);
+		if (is_array($emailResponse) && ($emailResponse['success'] ?? false) === true && !empty($emailResponse['email']))
+		{
+			$price = $action === 'buy' ? $quote['ask'] : $quote['bid'];
+			$emailSent = sendTradeConfirmation($emailResponse['email'], $symbol, $action, (int)$quantity, (float)$price);
 		}
+		else
+		{
+			error_log('could not retrieve user email for trade notification');
+		}
+	}
+	catch (Throwable $e)
+	{
+		error_log('email notification error: ' . $e->getMessage());
 	}
 
 	unset($tradeResponse['email']);
