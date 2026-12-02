@@ -260,6 +260,7 @@ $sessionKey = $_SESSION['sessionKey']
     </main>
 
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Portfolio JavaScript -->
     <script src="portfolio.js"></script>
 

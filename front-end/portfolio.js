@@ -240,7 +240,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 // Historical graph
-
 const portfolioPage = document.getElementById("portfolioPage");
 
 if (portfolioPage) {
