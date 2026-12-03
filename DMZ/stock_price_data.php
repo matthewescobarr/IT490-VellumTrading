@@ -276,6 +276,26 @@ function getAvailableStocks()
     ];
 }
 
+function getStockProfiles($symbols)
+{
+    $profiles = [];
+    
+    foreach ($symbols as $symbol) {
+        $response = getStockIndustry($symbol);
+        if (!$response['success']) {
+            continue;
+        }
+
+        $profiles[] = [
+            'symbol' => $response['symbol'],
+            'company_name' => $response['company_name'],
+            'industry' => $response['industry']
+        ];
+    }
+
+    return $profiles;
+}
+
 // Closing prices for historical charts
 function getHistoricalChart($symbol, $timeframe = '1Day', $start = null, $end = null)
 {
