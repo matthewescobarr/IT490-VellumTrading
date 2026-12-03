@@ -62,7 +62,7 @@ function getStockQuote($symbol)
     if (!$result['success']) {
         return $result;
     } 
-
+    $usedFallback = false;
     $bid = $result['data']['quote']['bp'] ?? null;
     $ask = $result['data']['quote']['ap'] ?? null;
     if (!is_numeric($bid) || !is_numeric($ask) || $bid <= 0 || $ask <= 0 || $bid > $ask)
