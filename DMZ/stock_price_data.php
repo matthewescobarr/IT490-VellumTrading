@@ -62,6 +62,7 @@ function getStockQuote($symbol)
     if (!$result['success']) {
         return $result;
     }
+    error_log("[DMZ] Raw quote for $symbol:". print_r($result['data']['quote'] ?? null, true)); 
 
     $bid = $result['data']['quote']['bp'] ?? null;
     $ask = $result['data']['quote']['ap'] ?? null;
