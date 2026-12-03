@@ -61,13 +61,40 @@ function getStockQuote($symbol)
     $result = alpacaRequest($symbol, 'quotes/latest');
     if (!$result['success']) {
         return $result;
-    }
-    error_log("[DMZ] Raw quote for $symbol:". print_r($result['data']['quote'] ?? null, true)); 
+    } 
 
     $bid = $result['data']['quote']['bp'] ?? null;
     $ask = $result['data']['quote']['ap'] ?? null;
-    if (!is_numeric($bid) || !is_numeric($ask) || $bid <= 0 || $ask <= 0 || $bid > $ask) {
-        return marketDataError($symbol, 'invalid_quote', 'Alpaca returned an invalid bid or ask.');
+    if (!is_numeric($bid) || !is_numeric($ask) || $bid <= 0 || $ask <= 0 || $bid > $ask)
+    {
+        $priceResult = getStockPrice($symbol);
+
+        if(!$priceResult['success']) 
+        {
+            return marketDataError
+                (
+                    $symbol, 'invalid_quote', 'No valid bid/ask or fallback trade price available.'
+                    );
+        }
+        $lastPrice = (float) $priceResult['price'];
+
+        if (!is_numeric($bid) || $bid <= 0)
+        {
+            $bid = $lastPrice;
+        }
+
+        if(!is_numeric($ask) || $ask <= 0)
+        {
+            $ask = $lastPrice;
+        }
+
+        if ($bid > $ask) 
+        {
+            $bid = $lastPrice;
+            $ask = $lastPrice;
+        }
+
+        $usedFallback = true;
     }
 
     return [
@@ -77,6 +104,7 @@ function getStockQuote($symbol)
         'ask' => (string) $ask,
         'source' => 'Alpaca',
         'retrieved_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        'used_fallback' => $usedFallback,
     ];
 }
 
