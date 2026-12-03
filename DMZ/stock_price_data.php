@@ -155,7 +155,7 @@ function getStockIndustry($symbol)
 
     $data = json_decode($body ?: '', true);
 
-    if ($httpStatus !== 200 || empty($data['finnhubIndustry'])) {
+    if ($httpStatus !== 200 || empty($data['finnhubIndustry']) || empty($data['name'])) {
         return [
             'success' => false,
             'symbol' => $symbol,
@@ -168,6 +168,7 @@ function getStockIndustry($symbol)
     return [
         'success' => true,
         'symbol' => $symbol,
+        'company_name' => $data['name'],
         'industry' => $data['finnhubIndustry'],
         'source' => 'Finnhub',
         'retrieved_at' => gmdate('Y-m-d\TH:i:s\Z'),
