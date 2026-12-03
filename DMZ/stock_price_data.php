@@ -207,6 +207,75 @@ function getStockAddition($holdings)
     ];
 }
 
+function getAvailableStocks()
+{
+    $url = 'https://finnhub.io/api/v1/stock/symbol?exchange=US';
+
+    $ch = curl_init($url);
+
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_HTTPHEADER => [
+            'X-Finnhub-Token: ' . getenv('FINNHUB_API_KEY'),
+        ],
+    ]);
+
+    $body = curl_exec($ch);
+
+    $httpStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $redirectUrl = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+
+    curl_close($ch);
+
+    if ($httpStatus === 302) {
+        if (strpos($redirectUrl, 'https://static2.finnhub.io/') !== 0) {
+            return [
+                'success' => false,
+                'message' => 'Invalid redirect URL.'
+            ];
+        }
+
+        $ch = curl_init($redirectUrl);
+
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 30,
+        ]);
+
+        $body = curl_exec($ch);
+        $httpStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+        curl_close($ch);
+    }
+
+    $data = json_decode($body ?: '', true);
+
+    if ($httpStatus !== 200 || !is_array($data)) {
+        return [
+            'success' => false,
+            'message' => 'Unable to retrieve available stocks.'
+        ];
+    }
+
+    $symbols = [];
+
+    foreach ($data as $stock) {
+        if ($stock['type'] === 'Common Stock' &&
+        $stock['currency'] === 'USD' &&
+        in_array($stock['mic'], ['XNYS', 'XNAS'], true)) {
+        $symbols[] = $stock['symbol'];
+        }
+    }
+
+    return [
+        'success' => true,
+        'symbols' => array_values(array_unique($symbols))
+    ];
+}
+
 // Closing prices for historical charts
 function getHistoricalChart($symbol, $timeframe = '1Day', $start = null, $end = null)
 {
