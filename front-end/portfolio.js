@@ -410,3 +410,164 @@ if (portfolioPage) {
     loadPortfolioHistory();
 
 }
+
+// Portfolio diversification analysis
+document.addEventListener("DOMContentLoaded", function () {
+
+    const analyzeButton = document.getElementById("analyzePortfolio");
+
+    if (!analyzeButton) return;
+
+    analyzeButton.addEventListener("click", async function () {
+
+        const loading = document.getElementById("loading");
+
+        const results = document.getElementById(
+            "diversificationResults"
+        );
+
+        loading.style.display = "block";
+
+        analyzeButton.disabled = true;
+
+        try {
+
+            // send request to James's recommendations handler
+            const response = await fetch("recommendations.php", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                }
+
+            });
+
+            const data = await response.json();
+
+            if (!data.success) {
+
+                throw new Error(
+                    data.message || "Unable to analyze portfolio."
+                );
+
+            }
+
+            // Display HHI score
+            document.getElementById("hhiScore").textContent =
+                data.hhi;
+
+            document.getElementById("hhiStatus").textContent =
+                data.classification;
+
+            // Display sector allocation
+            const sectorContainer = document.getElementById(
+                "sectorAllocation"
+            );
+
+            sectorContainer.innerHTML = "";
+
+            data.sector_allocation.forEach(function (sector) {
+
+                const percentage = Number(sector.percentage);
+
+                const safePercentage = Math.max(
+                    0,
+                    Math.min(100, percentage)
+                );
+
+                const row = document.createElement("div");
+
+                row.className = "mb-3";
+
+                row.innerHTML = `
+                    <div class="d-flex justify-content-between">
+                        <span>${escapeHTML(sector.sector)}</span>
+                        <span>${safePercentage.toFixed(2)}%</span>
+                    </div>
+
+                    <div class="progress">
+                        <div class="progress-bar"
+                             role="progressbar"
+                             style="width: ${safePercentage}%">
+                        </div>
+                    </div>
+                `;
+
+                sectorContainer.appendChild(row);
+
+            });
+
+            // Display recommended stocks
+            const recommendationContainer = document.getElementById(
+                "recommendations"
+            );
+
+            recommendationContainer.innerHTML = "";
+
+            data.recommendations.forEach(function (stock) {
+
+                const card = document.createElement("div");
+
+                card.className = "card p-3 mb-3";
+
+                card.innerHTML = `
+                    <h5>${escapeHTML(stock.company_name)}</h5>
+
+                    <p>
+                        <strong>Ticker:</strong>
+                        ${escapeHTML(stock.ticker)}
+                    </p>
+
+                    <p>
+                        <strong>Sector:</strong>
+                        ${escapeHTML(stock.sector)}
+                    </p>
+
+                    <p>
+                        <strong>Price:</strong>
+                        $${Number(stock.price).toFixed(2)}
+                    </p>
+
+                    <p>
+                        ${escapeHTML(stock.reason)}
+                    </p>
+                `;
+
+                recommendationContainer.appendChild(card);
+
+            });
+
+        } catch (error) {
+
+            alert(error.message);
+
+        } finally {
+
+            loading.style.display = "none";
+
+            analyzeButton.disabled = false;
+
+        }
+
+    });
+
+});
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, function (char) {
+
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return entities[char];
+
+    });
+
+}

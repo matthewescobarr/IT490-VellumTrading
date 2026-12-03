@@ -43,7 +43,7 @@ function initTrade() {
         const symbol = symbolInput.value.trim().toUpperCase();
         const quantity = Number(quantityInput.value);
 
-        if (!/^[A-Z]{1,5}$/.test(symbol)) {
+        if (!/^[A-Z]{1,5}([.-][A-Z]{1,2})?$/.test(symbol)) {
             throw new Error("Enter a valid stock symbol.");
         }
 

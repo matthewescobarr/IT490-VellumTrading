@@ -257,6 +257,48 @@ $sessionKey = $_SESSION['sessionKey']
 
         </section>
 
+        <section class="container mt-4">
+
+            <div class="card shadow-sm p-4">
+
+            <h3>Portfolio Diversification</h3>
+
+            <p class="text-muted">
+                Analyze your investments and learn how to diversify your portfolio.
+            </p>
+
+            <button id="analyzePortfolio" class="btn btn-primary">
+                Analyze My Portfolio
+            </button>
+
+            <div id="loading" class="mt-3" style="display:none;">
+                Analyzing your portfolio...
+            </div>
+
+            <div id="diversificationResults" class="mt-4">
+
+                <h5>HHI Diversification Score</h5>
+
+                <h2 id="hhiScore">--</h2>
+
+                <p id="hhiStatus"></p>
+
+                <hr>
+
+                <h5>Sector Allocation</h5>
+
+                <div id="sectorAllocation"></div>
+
+                <hr>
+
+                <h5>Recommended Stocks</h5>
+
+                <div id="recommendations"></div>
+
+            </div>
+
+        </section>
+
     </main>
 
 
