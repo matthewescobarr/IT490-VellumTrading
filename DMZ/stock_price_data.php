@@ -174,6 +174,38 @@ function getStockIndustry($symbol)
     ];
 }
 
+function getStockAddition($holdings)
+{
+    $addedHoldings = [];
+
+    foreach ($holdings as $stock) {
+        $symbol = $stock['symbol'];
+        $quantity = $stock['quantity'];
+
+        $priceResponse = getStockPrice($symbol);
+        $industryResponse = getStockIndustry($symbol);
+
+        if (!$priceResponse['success'] || !$industryResponse['success']) {
+            return [
+                'success' => false,
+                'message' => 'Unable to retrieve stock information for ' . $symbol
+            ];
+        }
+
+        $addedHoldings[] = [
+            'ticker' => $symbol,
+            'quantity' => $quantity,
+            'price' => $priceResponse['price'],
+            'industry' => $industryResponse['industry']
+        ];
+    }
+
+    return [
+        'success' => true,
+        'holdings' => $addedHoldings
+    ];
+}
+
 // Closing prices for historical charts
 function getHistoricalChart($symbol, $timeframe = '1Day', $start = null, $end = null)
 {
