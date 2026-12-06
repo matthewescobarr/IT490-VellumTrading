@@ -29,8 +29,25 @@ function processDmzRequest($request): array
                 return marketDataError($symbol, 'invalid_parameters', 'Invalid chart parameters.');
             }
             return getHistoricalChart($symbol, $timeframe, $start, $end);
+        case 'stock_addition':
+            if(!isset($request['holdings']) || !is_array($request['holdings'])) 
+            {
+                return marketDataError('', 'missing_holdings', 'Request must include a holdings array.');
+            }
+            if (empty($request['holdings']))
+            {
+                return marketDataError('', 'empty_holdings', 'holdings cannot be empty');
+            }
+            foreach ($request['holdings'] as $holding)
+            {
+                if (!is_array($holding) || !isset($holding['symbol']) || !is_string($holding['symbol']) || !isset($holding['quantity']) || !is_numeric($holding['quantity']))
+                {
+                    return marketDataError('', 'invalid_holdings', 'each holding must contain a symbol and a numeric value');
+                }
+            }
+            return getStockAddition($request['holdings']);
         default:
-            return marketDataError($symbol, 'unsupported_request', 'Supported types: stock_price, stock_quote, historical_chart.');
+            return marketDataError($symbol, 'unsupported_request', 'Supported types: stock_price, stock_quote, historical_chart, stock_addition.');
     }
 }
 
