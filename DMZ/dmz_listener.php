@@ -10,7 +10,7 @@ function processDmzRequest($request): array
     if (!is_array($request)) {
         return marketDataError('', 'invalid_request', 'Expected a JSON object.');
     }
-    if (($request['type'] ?? '') !== 'stock_addition' && (!isset($request['symbol']) || !is_string($request['symbol']))) {
+    if (!in_array($request['type'] ?? '', ['stock_addition', 'stock_profiles'], true) && (!isset($request['symbol']) || !is_string($request['symbol']))) {
         return marketDataError('', 'missing_symbol', 'Request must have a string symbol.');
     }
 
@@ -46,8 +46,19 @@ function processDmzRequest($request): array
                 }
             }
             return getStockAddition($request['holdings']);
+        case 'stock_profiles':
+            $symbols = $request['symbols'] ?? [];
+            if (!is_array($symbols) || empty($symbols)) {
+                return marketDataError('', 'invalid_symbols', 'Request must include stock symbols');
+            }
+
+            $profiles = getStockProfiles($symbols);
+            return [
+                'success' => true,
+                'profiles' => $profiles
+            ];
         default:
-            return marketDataError($symbol, 'unsupported_request', 'Supported types: stock_price, stock_quote, historical_chart, stock_addition.');
+            return marketDataError($symbol, 'unsupported_request', 'Supported types: stock_price, stock_quote, historical_chart, stock_addition, stock_profiles.');
     }
 }
 
