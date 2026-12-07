@@ -1,0 +1,8 @@
+USE vellum_trading;
+
+CREATE TABLE IF NOT EXISTS stock_industries (
+    symbol VARCHAR(15) PRIMARY KEY,
+    company_name VARCHAR(255) NOT NULL,
+    industry VARCHAR(255) NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
