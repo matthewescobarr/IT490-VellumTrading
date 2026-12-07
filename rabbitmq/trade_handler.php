@@ -241,7 +241,7 @@ try {
 
 	try
 	{
-		$emailResponse = $dbClient->sent_request([
+		$emailResponse = $dbClient->send_request([
 			'type' => 'get_user_email',
 			'sessionKey' => $sessionKey
 		]);

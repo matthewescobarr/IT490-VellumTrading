@@ -22,13 +22,13 @@ function sendTradeConfirmation($email, $symbol, $action, $quantity, $price)
         $mail->isSMTP();
         $mail->Host       = 'smtp.gmail.com';
         $mail->SMTPAuth   = true;
-        $mail->Username   = $config['email'];
-        $mail->Password   = $config['app_password'];
+        $mail->Username   = $config['smtp']['username'];
+        $mail->Password   = $config['smtp']['password'];
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = 587;
 
         // Sender and recipient.
-        $mail->setFrom($config['email'], 'Vellum Trading');
+        $mail->setFrom($config['smtp']['username'], 'Vellum Trading');
         $mail->addAddress($email);
 
         // Email content.
