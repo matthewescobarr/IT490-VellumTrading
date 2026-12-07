@@ -41,3 +41,27 @@ function saveStockProfiles($request)
     }
     
 }
+
+function getCandidateStocks($request)
+{
+    global $mydb;
+
+    $query = "SELECT symbol, company_name, industry FROM stock_industries ORDER BY symbol";
+
+    try {
+        $result = $mydb->query($query);
+        $stocks = [];
+        while ($row = $result->fetch_assoc()) {
+            $stocks[] = $row;
+        }
+        return [
+            'success' => true,
+            'stocks' => $stocks
+        ];
+    } catch (Throwable $e) {
+        return [
+            'success' => false,
+            'message' => 'Error while retrieving candidate stocks'
+        ];
+    }
+}

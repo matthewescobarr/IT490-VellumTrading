@@ -150,6 +150,8 @@ function requestProcessor($request)
       return getPortfolioHistory($request);
     case "save_stock_profiles":
       return saveStockProfiles($request);
+    case "get_candidate_stocks";
+      return getCandidateStocks($request);
   }
   return array("returnCode" => '0', 'message'=>"Server received request and processed");
 }
