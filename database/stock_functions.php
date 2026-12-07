@@ -22,7 +22,7 @@ function saveStockProfiles($request)
     try{
         $stmt = $mydb->prepare($query);
 
-        foreach (profiles as $profile) {
+        foreach ($profiles as $profile) {
             $symbol = $profile['symbol'];
             $companyName = $profile['company_name'];
             $industry = $profile['industry'];
