@@ -10,11 +10,11 @@ function processDmzRequest($request): array
     if (!is_array($request)) {
         return marketDataError('', 'invalid_request', 'Expected a JSON object.');
     }
-    if (!isset($request['symbol']) || !is_string($request['symbol'])) {
-        return marketDataError('', 'missing_symbol', 'Request must include a string symbol.');
+    if (($request['type'] ?? '') !== 'stock_addition' && (!isset($request['symbol']) || !is_string($request['symbol']))) {
+        return marketDataError('', 'missing_symbol', 'Request must have a string symbol.');
     }
 
-    $symbol = $request['symbol'];
+    $symbol = $request['symbol'] ?? '';
     switch ($request['type'] ?? '') {
         case 'stock_price':
             return getStockPrice($symbol);
