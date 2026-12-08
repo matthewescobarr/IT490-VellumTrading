@@ -50,6 +50,15 @@ try
 {
 	$dbClient = new rabbitMQClient('testRabbitMQ.ini', 'database');
 	$dbResponse = $dbClient->send_request(['type' => 'portfolio', 'action' => 'get', 'sessionKey' => $sessionKey]);
+	$candidateResponse = $dbClient->send_request(['type' => 'get_candidate_stocks']);
+
+	if(!is_array($candidateResponse) || ($candidateResponse['success'] ?? false) !== true || !isset($candidateResponse['stocks']) || !is_array($candidateResponse['stocks']))
+	{
+		error_log('recommendations.php: failed to retrieve candidate stocks: ' . json_encode($candidateResponse));
+		respond(502, ['success' => false, 'message' => 'unable to retreive candidate stocks']);
+	}
+	$candidates = $candidateResponse['stocks'];
+
 
 	if (!is_array($dbResponse) || ($dbResponse['success'] ?? false) !== true)
 	{
@@ -112,7 +121,7 @@ try
 	{
 		$classification = 'low concentration';
 	}
-	elseif (hhi <= 2500)
+	elseif ($hhi <= 2500)
 	{
 		$classification = 'moderate concentration';
 	}
