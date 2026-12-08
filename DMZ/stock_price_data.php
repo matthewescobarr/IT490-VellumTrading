@@ -186,6 +186,7 @@ function getStockAddition($holdings)
         $priceResponse = getStockPrice($symbol);
         $industryResponse = getStockIndustry($symbol);
 
+        error_log("[DMZ] Stock Debug for $symbol: " . "Alpaca=" . json_encode($priceResponse) . " | Finnhub=" . json_encode($industryResponse));
         if (!$priceResponse['success'] || !$industryResponse['success']) {
             return [
                 'success' => false,
