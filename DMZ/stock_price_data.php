@@ -194,6 +194,7 @@ function getStockAddition($holdings)
                 'message' => 'Unable to retrieve stock information for ' . $symbol
             ];
         }
+        $industry = $industryResponse['success'] ? $industryResponse['industry'] : 'Unknown';
 
         $addedHoldings[] = [
             'ticker' => $symbol,
