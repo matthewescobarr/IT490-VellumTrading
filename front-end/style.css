@@ -176,3 +176,74 @@ th {
         overflow-x: auto;
     }
 }
+
+:root {
+    --primary-color: #1d3557;
+    --secondary-color: #457b9d;
+    --background-color: #f5f7fa;
+    --card-color: #ffffff;
+    --text-color: #212529;
+    --positive-color: #198754;
+    --negative-color: #dc3545;
+}
+
+/* General styling */
+body {
+    background-color: var(--background-color);
+    color: var(--text-color);
+    font-family: Arial, sans-serif;
+}
+
+/* Navigation */
+.navbar {
+    background-color: var(--primary-color);
+}
+
+.navbar-brand,
+.navbar .nav-link {
+    color: white;
+}
+
+.navbar .nav-link:hover {
+    color: #a8dadc;
+}
+
+/* Cards */
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Buttons */
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+    background-color: var(--secondary-color);
+    border-color: var(--secondary-color);
+}
+
+/* Tables */
+.table {
+    vertical-align: middle;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+
+    .page-container {
+        padding: 15px;
+    }
+
+    .card {
+        margin-bottom: 15px;
+    }
+
+    h1 {
+        font-size: 1.6rem;
+    }
+}
+

@@ -21,8 +21,6 @@ function initTrade() {
     const tradeTotal = document.getElementById("tradeTotal");
     const tradeMessage = document.getElementById("tradeMessage");
 
-    const API_URL = "http://100.110.65.121/";
-
     let latestPrice = null;
     let latestSymbol = "";
 
@@ -45,7 +43,7 @@ function initTrade() {
         const symbol = symbolInput.value.trim().toUpperCase();
         const quantity = Number(quantityInput.value);
 
-        if (!/^[A-Z]{1,5}$/.test(symbol)) {
+        if (!/^[A-Z]{1,5}([.-][A-Z]{1,2})?$/.test(symbol)) {
             throw new Error("Enter a valid stock symbol.");
         }
 
@@ -60,34 +58,34 @@ function initTrade() {
 
     // send requests for stock prices and portfolio information
     async function sendRequest(endpoint, requestData) {
-        const response = await fetch(API_URL + endpoint, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(requestData)
-        });
+    const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestData)
+    });
 
-        const responseText = await response.text();
+    const responseText = await response.text();
 
-        let result;
+    let result;
 
-        try {
-            result = JSON.parse(responseText);
-        } 
-        
-        catch (error) {
-            throw new Error("The backend returned an invalid response.");
-        }
-
-        if (!response.ok || result.success !== true) {
-            throw new Error(
-                result.message || "The backend request failed."
-            );
-        }
-
-        return result;
+    try {
+        result = JSON.parse(responseText);
     }
+    
+    catch (error) {
+        throw new Error("The backend returned an invalid response.");
+    }
+
+    if (!response.ok || result.success !== true) {
+        throw new Error(
+            result.message || "The backend request failed."
+        );
+    }
+
+    return result;
+}
 
     // clear the previous stock quote
     function clearQuote() {
@@ -185,7 +183,7 @@ function initTrade() {
                 displayMessage("Checking your available cash...");
 
                 const portfolio = await sendRequest(
-                    "portfolio_handler.php",
+                    "/portfolio_handler.php",
                     {
                         action: "get",
                         sessionKey: sessionKey
@@ -229,7 +227,7 @@ function initTrade() {
 
 
             const response = await fetch(
-                API_URL + "trade_handler.php",
+                "/trade_handler.php",
                 {
                     method: "POST",
                     headers: {

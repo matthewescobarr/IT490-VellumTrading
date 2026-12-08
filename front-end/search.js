@@ -10,20 +10,23 @@ if (stockSearchForm) {
 
         const symbol = input.value.trim().toUpperCase();
 
-        // validate the symbol before sending the request
-        if (!/^[A-Z]{1,5}$/.test(symbol)) { 
-            // letters A-Z, length between 1 and 5 characters
-            message.textContent = "Please enter a valid stock symbol.";
-            result.hidden = true;
-            return;
+    }
+
+        if (!symbol) {
+            throw new Error("Please enter a stock symbol.");
         }
+
+        if (!/^[A-Z]{1,5}([.-][A-Z]{1,2})?$/.test(symbol)) {
+            throw new Error("Enter a valid stock symbol.");
+        }
+}
 
         message.textContent = "Loading stock price...";
         result.hidden = true;
 
         try {
             const response = await fetch(
-                "http://100.110.65.121/stock_price_handler.php",
+                "/stock_price_handler.php",
                 {
                     method: "POST",
                     headers: {
