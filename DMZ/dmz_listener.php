@@ -10,7 +10,7 @@ function processDmzRequest($request): array
     if (!is_array($request)) {
         return marketDataError('', 'invalid_request', 'Expected a JSON object.');
     }
-    if (!in_array($request['type'] ?? '', ['stock_addition', 'stock_profiles'], true) && (!isset($request['symbol']) || !is_string($request['symbol']))) {
+    if (!in_array($request['type'] ?? '', ['stock_addition', 'stock_profiles', 'available_stocks'], true) && (!isset($request['symbol']) || !is_string($request['symbol']))) {
         return marketDataError('', 'missing_symbol', 'Request must have a string symbol.');
     }
 
@@ -46,6 +46,8 @@ function processDmzRequest($request): array
                 }
             }
             return getStockAddition($request['holdings']);
+        case 'available_stocks':
+            return getAvailableStocks();
         case 'stock_profiles':
             $symbols = $request['symbols'] ?? [];
             if (!is_array($symbols) || empty($symbols)) {
