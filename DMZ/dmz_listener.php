@@ -40,7 +40,7 @@ function processDmzRequest($request): array
             }
             foreach ($request['holdings'] as $holding)
             {
-                if (!is_array($holding) || !isset($holding['symbol']) || !is_string($holding['symbol']) || !isset($holding['quantity']) || !is_numeric($holding['quantity']))
+                if (!is_array($holding) || !isset($holding['symbol']) || !is_string($holding['symbol']) || !isset($holding['quantity']) || !is_numeric($holding['quantity']) || $holding['quantity'] <= 0)
                 {
                     return marketDataError('', 'invalid_holdings', 'each holding must contain a symbol and a numeric value');
                 }
