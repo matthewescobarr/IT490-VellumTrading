@@ -154,6 +154,7 @@ function getStockIndustry($symbol)
     curl_close($ch);
 
     $data = json_decode($body ?: '', true);
+    error_log("[DMZ] Finnhub Profile for $symbol: " . json_encode($data));
 
     if ($httpStatus !== 200 || empty($data['finnhubIndustry']) || empty($data['name'])) {
         return [
