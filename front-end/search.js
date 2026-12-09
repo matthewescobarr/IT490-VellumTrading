@@ -10,16 +10,16 @@ if (stockSearchForm) {
 
         const symbol = input.value.trim().toUpperCase();
 
-    }
-
-        if (!symbol) {
-            throw new Error("Please enter a stock symbol.");
+        
+        if (!symbol){
+            throw new Error("please enter a stock symbol.");
         }
-
-        if (!/^[A-Z]{1,5}([.-][A-Z]{1,2})?$/.test(symbol)) {
-            throw new Error("Enter a valid stock symbol.");
+        // Validate the stock symbol before sending the request
+        if (!/^[A-Z0-9.^-]+$/.test(symbol)) {
+            message.textContent = "Please enter a valid stock symbol.";
+            result.hidden = true;
+            return;
         }
-}
 
         message.textContent = "Loading stock price...";
         result.hidden = true;
@@ -34,14 +34,13 @@ if (stockSearchForm) {
                     },
                     body: JSON.stringify({ symbol: symbol })
                 }
-            )
+            );
 
             const data = await response.json();
 
             if (!response.ok || data.success !== true) {
                 throw new Error(
-                    data.message || "Could not retrieve stock information." 
-                    // data.message is stock symbol not being found in the database.
+                    data.message || "Could not retrieve stock information."
                 );
             }
 
@@ -49,10 +48,9 @@ if (stockSearchForm) {
                 throw new Error("The server did not return a stock price.");
             }
 
-            // display the actual response from the stock-price service.
+            // Display the actual response from the stock-price service
             document.getElementById("stockSymbol").textContent =
                 data.symbol || symbol;
-                // use data.symbol if available, otherwise use the input symbol
 
             document.getElementById("stockPrice").textContent =
                 new Intl.NumberFormat("en-US", {
@@ -62,7 +60,6 @@ if (stockSearchForm) {
 
             document.getElementById("stockSource").textContent =
                 "Source: " + (data.source || "Market data service");
-                // source: alpaca or market data service if not available
 
             document.getElementById("stockUpdated").textContent =
                 data.retrieved_at
@@ -76,11 +73,9 @@ if (stockSearchForm) {
             result.hidden = false;
             message.textContent = "Stock price loaded successfully.";
 
-        } 
-        
-        catch (error) {
+        } catch (error) {
             message.textContent =
                 error.message || "An error occurred while searching.";
-        } 
+        }
     });
 }

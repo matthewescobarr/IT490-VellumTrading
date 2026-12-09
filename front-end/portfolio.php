@@ -285,9 +285,9 @@ $sessionKey = $_SESSION['sessionKey']
 
                 <hr>
 
-                <h5>Sector Allocation</h5>
+                <h5>Industry Allocation</h5>
 
-                <div id="sectorAllocation"></div>
+                <div id="industryAllocation"></div>
 
                 <hr>
 

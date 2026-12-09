@@ -421,36 +421,33 @@ document.addEventListener("DOMContentLoaded", function () {
     analyzeButton.addEventListener("click", async function () {
 
         const loading = document.getElementById("loading");
-
-        const results = document.getElementById(
-            "diversificationResults"
-        );
+        const results = document.getElementById("diversificationResults");
 
         loading.style.display = "block";
-
         analyzeButton.disabled = true;
 
         try {
 
-            // send request to James's recommendations handler
-            const response = await fetch("recommendations.php", {
+            // Send request to James's recommendations handler
+            const portfolioPage = document.getElementById("portfolioPage");
+            const sessionKey = portfolioPage?.dataset.sessionKey;
 
+            const response = await fetch("/recommendations.php", {
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json"
-                }
-
+                },
+                body: JSON.stringify({
+                    sessionKey: sessionKey
+                })
             });
 
             const data = await response.json();
 
-            if (!data.success) {
-
+            if (!response.ok || !data.success) {
                 throw new Error(
                     data.message || "Unable to analyze portfolio."
                 );
-
             }
 
             // Display HHI score
@@ -460,16 +457,16 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById("hhiStatus").textContent =
                 data.classification;
 
-            // Display sector allocation
-            const sectorContainer = document.getElementById(
-                "sectorAllocation"
+            // Display industry allocation
+            const industryContainer = document.getElementById(
+                "industryAllocation"
             );
 
-            sectorContainer.innerHTML = "";
+            industryContainer.innerHTML = "";
 
-            data.sector_allocation.forEach(function (sector) {
+            data.industry_allocation.forEach(function (industry) {
 
-                const percentage = Number(sector.percentage);
+                const percentage = Number(industry.percentage);
 
                 const safePercentage = Math.max(
                     0,
@@ -482,19 +479,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 row.innerHTML = `
                     <div class="d-flex justify-content-between">
-                        <span>${escapeHTML(sector.sector)}</span>
+                        <span>${escapeHTML(industry.industry)}</span>
                         <span>${safePercentage.toFixed(2)}%</span>
                     </div>
 
                     <div class="progress">
                         <div class="progress-bar"
                              role="progressbar"
-                             style="width: ${safePercentage}%">
+                             style="width: ${safePercentage}%"
+                             aria-valuenow="${safePercentage}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
                         </div>
                     </div>
                 `;
 
-                sectorContainer.appendChild(row);
+                industryContainer.appendChild(row);
 
             });
 
@@ -520,8 +520,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     </p>
 
                     <p>
-                        <strong>Sector:</strong>
-                        ${escapeHTML(stock.sector)}
+                        <strong>Industry:</strong>
+                        ${escapeHTML(stock.industry)}
                     </p>
 
                     <p>
@@ -538,6 +538,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             });
 
+            results.style.display = "block";
+
         } catch (error) {
 
             alert(error.message);
@@ -545,7 +547,6 @@ document.addEventListener("DOMContentLoaded", function () {
         } finally {
 
             loading.style.display = "none";
-
             analyzeButton.disabled = false;
 
         }
@@ -554,6 +555,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
+
+// Prevent HTML injection
 function escapeHTML(value) {
 
     return String(value ?? "").replace(/[&<>"']/g, function (char) {
