@@ -69,7 +69,7 @@ try
 
 	if (!is_array($holdings) || empty($holdings))
 	{
-		respond (200, ['success' => true, 'hhi' => 0, 'classification' => 'No holdings', 'sector_allocation' => [], 'recommendations' => [], 'message' => 'portfolio has no stock holdigns to analyze']);
+		respond (200, ['success' => true, 'hhi' => 0, 'classification' => 'No holdings', 'industry_allocation' => [], 'recommendations' => [], 'message' => 'portfolio has no stock holdigns to analyze']);
 	}
 
 	$dmzClient = new rabbitMQClient('testRabbitMQ.ini', 'dmz');
@@ -111,9 +111,9 @@ try
 
 	$hhi = 0;
 
-	foreach ($processedHoldings as $holding)
+	foreach ($industryValues as $industry => $value)
 	{
-		$weight = ($holding['market_value'] / $totalValue) * 100;
+		$weight = ($value / $totalValue) * 100;
 		$hhi += pow($weight, 2);
 	}
 
@@ -130,14 +130,117 @@ try
 		$classification = 'high concentration';
 	}
 
-	$sectorAllocation = [];
+	$industryAllocation = [];
 
 	foreach ($industryValues as $industry => $value)
 	{
-		$sectorAllocation[] = ['sector' => $industry, 'percentage' => round(($value / $totalValue) * 100, 2)];
+		$industryAllocation[] = ['industry' => $industry, 'percentage' => round(($value / $totalValue) * 100, 2)];
 	}
 
-	respond(200, ['success' => true, 'hhi' => round($hhi, 2), 'classification' => $classification, 'total_stock_value' => round($totalValue, 2), 'cash_balance' => $dbResponse['cash_balance'] ?? 0, 'holdings' => $processedHoldings, 'sector_allocation' => $sectorAllocation, 'recommendations' => []]);
+	$ownedSymbols = [];
+
+	foreach ($processedHoldings as $holding)
+	{
+		$ownedSymbols[strtoupper($holding['ticker'])] = true;
+	}
+
+	$rankedCandidates = [];
+
+	foreach ($candidates as $candidate)
+	{
+		$symbol = strtoupper(trim($candidate['symbol'] ?? ''));
+		$companyName = trim($candidate['company_name'] ?? '');
+		$industry = trim($candidate['industry'] ?? '');
+
+		if ($symbol === '' || $companyName === '' || $industry === '' || strtolower($industry) === 'unknown' || isset($ownedSymbols[$symbol]))
+		{
+			continue;
+		}
+		$currentAllocation = (($industryValues[$industry] ?? 0) / $totalValue) * 100;
+
+		$rankedCandidates[] = ['symbol' => $symbol, 'company_name' => $companyName, 'industry' => $industry, 'current_industry_allocation' => round($currentAllocation, 2), 'reason' => $currentAllocation == 0 ? 'Provides exposure to new industry' : 'adds exposure to an underrepresented industry', 'score' => $currentAllocation];
+	}
+	usort ($rankedCandidates, function ($a, $b) 
+	{
+		return $a['score'] <=> $b['score'];
+	});
+
+	$recommendations = [];
+	$selectedIndustries =[];
+	$selectedSymbols = [];
+
+	foreach ($rankedCandidates as $candidate)
+	{
+		if(isset($selectedIndustries[$candidate['industry']]))
+		{
+			continue;
+		}
+		$selectedIndustries[$candidate['industry']] = true;
+		$selectedSymbols[$candidate['symbol']] = true;
+
+		unset($candidate['score']);
+		$recommendations[] = ['ticker' => $candidate['symbol'], 'company_name' => $candidate['company_name'], 'industry' => $candidate['industry'], 'current_industry_allocation' => $candidate['current_industry_allocation'], 'reason' => $candidate['reason']];
+
+		if(count($recommendations) >= 5)
+		{
+			break;
+		}
+	}
+	if (count($recommendations) < 5)
+	{
+		foreach($rankedCandidates as $candidate)
+		{
+			if(isset($selectedSymbols[$candidate['symbol']]))
+			{
+				continue;
+			}
+			unset($candidate['score']);
+			$recommendations[] = ['ticker' => $candidate['symbol'], 'company_name' => $candidate['company_name'], 'industry' => $candidate['industry'], 'current_industry_allocation' => $candidate['current_industry_allocation'], 'reason' => $candidate['reason']];
+			$selectedSymbols[$candidate['symbol']] = true;
+
+			if (count($recommendations) >= 5)
+			{
+				break;
+			}
+		}
+	}
+	if(!empty($recommendations))
+	{
+		$priceRequest = [];
+
+		foreach($recommendations as $recommendation)
+		{
+			$priceRequest[] = ['symbol' => $recommendation['ticker'], 'quantity' => 1];
+		}
+
+		$priceResponse = $dmzClient->send_request(['type' => 'stock_addition', 'holdings' => $priceRequest]);
+
+		if (is_array($priceResponse) && ($priceResponse['success'] ?? false) === true && isset($priceResponse['holdings']) && is_array($priceResponse['holdings']))
+		{
+			$prices = [];
+			foreach($priceResponse['holdings'] as $stock)
+			{
+				$prices[$stock['ticker']] = $stock['price'];
+			}
+			foreach($recommendations as &$recommendation)
+			{
+				$recommendation['price'] = $prices[$recommendation['ticker']] ?? null;
+			}
+			unset($recommendation);
+		}
+		else
+		{
+			error_log('recommendation.php: unable to retrieve recommendation prices: ' . json_encode($priceResponse));
+
+			foreach($recommendations as &$recommendation)
+			{
+				$recommendation['price'] = null;
+			}
+			unset($recommendation);
+		}
+	}
+
+	respond(200, ['success' => true, 'hhi' => round($hhi, 2), 'classification' => $classification, 'total_stock_value' => round($totalValue, 2), 'cash_balance' => $dbResponse['cash_balance'] ?? 0, 'holdings' => $processedHoldings, 'industry_allocation' => $industryAllocation, 'recommendations' => $recommendations]);
 }
 
 catch (Throwable $e)
