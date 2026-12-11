@@ -16,7 +16,7 @@ function verifyOTP($userId, $challengeId, $submittedOTP, PDO $pdo)
 
         $stmt = $pdo->prepare("
             SELECT *
-            FROM mfa_challenges
+            FROM mfaChallenges
             WHERE challenge_id = ?
             AND user_id = ?
             AND verified = 0
@@ -48,7 +48,7 @@ function verifyOTP($userId, $challengeId, $submittedOTP, PDO $pdo)
         )) {
 
             $stmt = $pdo->prepare("
-                UPDATE mfa_challenges
+                UPDATE mfaChallenges
                 SET attempts = attempts + 1
                 WHERE challenge_id = ?
             ");
@@ -65,7 +65,7 @@ function verifyOTP($userId, $challengeId, $submittedOTP, PDO $pdo)
 
         // Mark challenge as verified
         $stmt = $pdo->prepare("
-            UPDATE mfa_challenges
+            UPDATE mfaChallenges
             SET verified = 1
             WHERE challenge_id = ?
             AND verified = 0

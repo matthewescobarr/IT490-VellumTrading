@@ -17,7 +17,7 @@ function generateOTP($userId, $email, PDO $pdo)
 
         // Invalidate previous unused challenges
         $stmt = $pdo->prepare("
-            DELETE FROM mfa_challenges
+            DELETE FROM mfaChallenges
             WHERE user_id = ?
             AND verified = 0
         ");
@@ -26,7 +26,7 @@ function generateOTP($userId, $email, PDO $pdo)
 
         // Store new challenge
         $stmt = $pdo->prepare("
-            INSERT INTO mfa_challenges
+            INSERT INTO mfaChallenges
                 (user_id, otp_hash, expires_at)
             VALUES
                 (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 MINUTE))
@@ -43,7 +43,7 @@ function generateOTP($userId, $email, PDO $pdo)
         if (!sendOTPEmail($email, $otp)) {
 
             $stmt = $pdo->prepare("
-                DELETE FROM mfa_challenges
+                DELETE FROM mfaChallenges
                 WHERE challenge_id = ?
             ");
 

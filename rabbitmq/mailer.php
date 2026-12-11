@@ -14,10 +14,12 @@ function sendOTPEmail($recipientEmail, $otp)
         // Load SMTP settings
         $config = parse_ini_file(__DIR__ . '/email.ini', true);
 
+	$smtp = $config['smtp'] ?? [];
+
         if (
             !$config ||
-            empty($config['email']) ||
-            empty($config['app_password'])
+            empty($config['username']) ||
+            empty($config['password'])
         ) {
             error_log("Email configuration missing.");
             return false;
@@ -25,12 +27,12 @@ function sendOTPEmail($recipientEmail, $otp)
 
         // Gmail SMTP settings
         $mail->isSMTP();
-        $mail->Host = 'smtp.gmail.com';
+        $mail->Host = $smtp['host'];
         $mail->SMTPAuth = true;
-        $mail->Username = $config['email'];
-        $mail->Password = $config['app_password'];
+        $mail->Username = $config['username'];
+        $mail->Password = $config['password'];
+	$mail->Port = (int)$smtp['port'];
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        $mail->Port = 587;
 
         // Sender and recipient
         $mail->setFrom(
