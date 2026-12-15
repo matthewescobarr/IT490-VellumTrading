@@ -1,139 +1,95 @@
 document.addEventListener("DOMContentLoaded", function () {
-// login Form
 
+    // LOGIN FORM
     const loginForm = document.getElementById("loginForm");
 
     if (loginForm) {
-        loginForm.addEventListener("submit", function (event) {
+
+        loginForm.addEventListener("submit", async function (event) {
+
             event.preventDefault();
 
             const email = document.getElementById("email").value.trim();
             const password = document.getElementById("password").value;
             const loginMessage = document.getElementById("loginMessage");
+            const loginButton = loginForm.querySelector(
+                'button[type="submit"]'
+            );
 
-            // clear previous messages
-            if (loginMessage) {
-                loginMessage.textContent = "";
-            }
+            loginMessage.textContent = "";
 
-            // validate input
             if (!email || !password) {
-                if (loginMessage) {
-                    loginMessage.textContent =
-                        "Please enter your email and password.";
-                }
+                loginMessage.textContent =
+                    "Please enter your email and password.";
                 return;
             }
 
-            // Send login information to the backend
-            fetch("/login_handler.php", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    email: email,
-                    password: password
-                })
-            })
+            loginButton.disabled = true;
+            loginButton.textContent = "Signing in...";
 
-            .then(function (response) {
-                return response.text().then(function (text) {
-                    let result;
+            try {
 
-                    try {
-                        result = JSON.parse(text);
-                    } 
-                    
-                    catch (error) {
-                        console.error("Invalid login response:", text);
-                        throw new Error(
-                            "The server returned an invalid login response."
-                        );
-                    }
-
-                    if (!response.ok) {
-                        throw new Error(
-                            result.message || "The login request failed."
-                        );
-                    }
-
-                    return result;
-                });
-            })
-
-            .then(function (result) {
-
-                // check whether login succeeded
-                if (!result.success || !result.sessionKey) {
-                    throw new Error(
-                        result.message || "Login failed. Check your credentials."
-                    );
-                }
-                
-                // create the local PHP session
-                return fetch("setSession.php", {
+                // Send credentials to backend
+                const response = await fetch("/login_handler.php", {
                     method: "POST",
-                    credentials: "same-origin",
                     headers: {
                         "Content-Type": "application/json"
                     },
+                    credentials: "same-origin",
                     body: JSON.stringify({
-                        sessionKey: result.sessionKey
+                        email: email,
+                        password: password
                     })
                 });
-            })
 
-            .then(function (response) {
-                return response.text().then(function (text) {
-                    let sessionResult;
+                const result = await response.json();
 
-                    try {
-                        sessionResult = JSON.parse(text);
-                    }
-                    
-                    catch (error) {
-                        console.error("Invalid session response:", text);
-                        
-                        throw new Error(
-                            "The session server returned an invalid response."
-                        );
-                    }
+                if (!response.ok || !result.success) {
+                    throw new Error(
+                        result.message || "Login failed."
+                    );
+                }
 
-                    if (!response.ok || !sessionResult.success) {
-                        throw new Error(
-                            sessionResult.message ||
-                            "Could not establish your session."
-                        );
-                    }
+                // MFA must be completed before creating a session
+                if (!result.mfa_required || !result.challenge_id) {
+                    throw new Error(
+                        "The server did not return a valid MFA challenge."
+                    );
+                }
 
-                    return sessionResult;
-                });
-            })
+                // Store the pending challenge identifier
+                sessionStorage.setItem(
+                    "mfaChallengeId",
+                    result.challenge_id
+                );
 
-            .then(function () {
-                // redirect after successful login and session creation
-                window.location.href = "index.php";
-            })
+                // Redirect to OTP verification
+                window.location.href = "verify_otp.php";
 
-            .catch(function (error) {
+            } catch (error) {
+
                 console.error("Login error:", error);
 
-                if (loginMessage) {
-                    loginMessage.textContent =
-                        error.message || "Unable to log in. Please try again.";
-                }
-            });
+                loginMessage.textContent =
+                    error.message || "Unable to log in.";
+
+                loginButton.disabled = false;
+                loginButton.textContent = "Login";
+            }
+
         });
     }
 
 
     // REGISTRATION FORM
+    // Keep your existing registration code below this point.
 
     const registerForm = document.getElementById("registerForm");
 
     if (registerForm) {
+
         registerForm.addEventListener("submit", function (event) {
+
             event.preventDefault();
 
             const name = document.getElementById("name").value.trim();
@@ -145,31 +101,20 @@ document.addEventListener("DOMContentLoaded", function () {
             const registerMessage =
                 document.getElementById("registerMessage");
 
-            // clear previous messages
-            if (registerMessage) {
-                registerMessage.textContent = "";
-            }
+            registerMessage.textContent = "";
 
-            // validate input
             if (!name || !email || !password || !confirmPassword) {
-                if (registerMessage) {
-                    registerMessage.textContent =
-                        "Please fill everything out.";
-                }
+                registerMessage.textContent =
+                    "Please fill everything out.";
                 return;
             }
 
-            // make sure passwords match
             if (password !== confirmPassword) {
-                if (registerMessage) {
-                    registerMessage.textContent =
-                        "Passwords do not match.";
-                }
+                registerMessage.textContent =
+                    "Passwords do not match.";
                 return;
             }
 
-
-            // send registration information to the backend
             fetch("/register_handler.php", {
                 method: "POST",
                 headers: {
@@ -183,70 +128,36 @@ document.addEventListener("DOMContentLoaded", function () {
             })
 
             .then(function (response) {
-                return response.text().then(function (text) {
-                    let result;
-
-                    try {
-                        result = JSON.parse(text);
-                    } 
-                    
-                    catch (error) {
-                        console.error(
-                            "Invalid registration response:",
-                            text
-                        );
-
-                        throw new Error(
-                            "The server returned an invalid registration response."
-                        );
-                    }
-
-                    if (!response.ok) {
-                        throw new Error(
-                            result.message ||
-                            "The registration request failed."
-                        );
-                    }
-
-                    return result;
-                });
+                return response.json();
             })
 
             .then(function (result) {
 
                 if (result.success) {
 
-                    if (registerMessage) {
-                        registerMessage.textContent =
-                            "Registration successful! Redirecting to login...";
-                    }
+                    registerMessage.textContent =
+                        "Registration successful! Redirecting to login...";
 
-                    // redirect to login after successful registration
                     setTimeout(function () {
                         window.location.href = "login.php";
                     }, 1500);
 
-                } 
-                
-                else {
+                } else {
 
-                    if (registerMessage) {
-                        registerMessage.textContent =
-                            result.message ||
-                            "User already exists. Please login.";
-                    }
+                    registerMessage.textContent =
+                        result.message ||
+                        "User already exists. Please login.";
                 }
             })
 
             .catch(function (error) {
+
                 console.error("Registration error:", error);
 
-                if (registerMessage) {
-                    registerMessage.textContent =
-                        error.message ||
-                        "Unable to register. Please try again.";
-                }
+                registerMessage.textContent =
+                    "Unable to register. Please try again.";
             });
+
         });
     }
 

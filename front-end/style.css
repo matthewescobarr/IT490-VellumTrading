@@ -10,7 +10,7 @@ body {
 /* Navigation Bar */
 nav {
     padding: 15px 30px;
-    background-color: #000;
+    background-color: var(--primary-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -31,7 +31,12 @@ nav div {
 
 nav a {
     color: white;
-    text-decoration: underline;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+nav a:hover {
+    color: #a8dadc;
 }
 
 /* Main Content */
@@ -247,3 +252,54 @@ body {
     }
 }
 
+/* Latest Market News RSS Feed */
+#stock-news-widget {
+    margin-top: 30px;
+    padding: 25px;
+    background-color: var(--card-color);
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+#stock-news-widget h3 {
+    color: var(--primary-color);
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 1.4rem;
+    border-bottom: 2px solid var(--secondary-color);
+    padding-bottom: 10px;
+}
+
+#news-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#news-list li {
+    padding: 15px 0;
+    border-bottom: 1px solid #eee;
+}
+
+#news-list li:last-child {
+    border-bottom: none;
+}
+
+#news-list a {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: bold;
+}
+
+#news-list a:hover {
+    color: var(--secondary-color);
+    text-decoration: underline;
+}
+
+.news-date {
+    display: block;
+    color: #777;
+    font-size: 0.85em;
+    margin-top: 5px;
+}
