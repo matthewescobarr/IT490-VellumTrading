@@ -9,7 +9,6 @@ if (!isset($_SESSION['mfa_pending']) ||
     header("Location: login.php");
     exit;
 }
-
 ?>
 
 <!DOCTYPE html>
@@ -110,8 +109,8 @@ if (!isset($_SESSION['mfa_pending']) ||
         </div>
 
     </div>
-
 </main>
+
 
 <script src="otp.js"></script>
 
