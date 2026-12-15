@@ -1,91 +1,133 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", function () {
 
-    const form = document.getElementById("otpForm");
+    const otpForm = document.getElementById("otpForm");
     const otpInput = document.getElementById("otp");
-    const message = document.getElementById("otpMessage");
+    const otpMessage = document.getElementById("otpMessage");
+
+    const verifyButton = document.getElementById("verifyButton");
     const resendButton = document.getElementById("resendOTP");
 
-    form.addEventListener("submit", async (event) => {
+    const challengeId = sessionStorage.getItem("mfaChallengeId");
+
+    // Check for pending challenge
+    if (!challengeId) {
+        window.location.href = "login.php";
+        return;
+    }
+
+    // VERIFY OTP
+    otpForm.addEventListener("submit", async function (event) {
 
         event.preventDefault();
 
         const otp = otpInput.value.trim();
 
         if (!/^\d{6}$/.test(otp)) {
-            message.textContent =
+
+            otpMessage.textContent =
                 "Please enter a valid six-digit code.";
+
             return;
         }
 
+        verifyButton.disabled = true;
+        verifyButton.textContent = "Verifying...";
+
+        otpMessage.textContent = "";
+
         try {
 
-            message.textContent = "Verifying code...";
-
             const response = await fetch(
-                "verify_otp_proxy.php",
+                "/verify_otp_handler.php",
                 {
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({ otp })
+
+                    credentials: "same-origin",
+
+                    body: JSON.stringify({
+                        challenge_id: challengeId,
+                        otp: otp
+                    })
                 }
             );
 
             const result = await response.json();
 
-            if (result.success) {
+            if (!response.ok || !result.success) {
 
-                window.location.href = "dashboard.php";
-
-            } else {
-
-                message.textContent =
-                    result.message || "Verification failed.";
-
-                otpInput.value = "";
+                throw new Error(
+                    result.message || "Incorrect verification code."
+                );
             }
 
-        } catch (error) {
+            // OTP was verified.
+            // Now establish the authenticated session.
 
-            message.textContent =
-                "Unable to verify your code. Please try again.";
+            if (!result.sessionKey) {
 
-            console.error(error);
-        }
-    });
+                throw new Error(
+                    "Verification succeeded, but no session was returned."
+                );
+            }
 
-    resendButton.addEventListener("click", async () => {
-
-        try {
-
-            resendButton.disabled = true;
-            message.textContent = "Requesting a new code...";
-
-            const response = await fetch(
-                "resend_otp_proxy.php",
+            const sessionResponse = await fetch(
+                "setSession.php",
                 {
                     method: "POST",
+
+                    credentials: "same-origin",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({})
+
+                    body: JSON.stringify({
+                        sessionKey: result.sessionKey
+                    })
                 }
             );
 
-            const result = await response.json();
+            const sessionResult = await sessionResponse.json();
 
-            message.textContent = result.message;
+            if (!sessionResponse.ok || !sessionResult.success) {
+
+                throw new Error(
+                    sessionResult.message ||
+                    "Unable to establish your session."
+                );
+            }
+
+            // Clear pending challenge
+            sessionStorage.removeItem("mfaChallengeId");
+
+            // Redirect to dashboard
+            window.location.href = "index.php";
 
         } catch (error) {
 
-            message.textContent =
-                "Unable to resend verification code.";
+            console.error("OTP verification error:", error);
 
-        } finally {
+            otpMessage.textContent =
+                error.message || "Unable to verify OTP.";
 
-            resendButton.disabled = false;
+            otpInput.value = "";
+
+            verifyButton.disabled = false;
+            verifyButton.textContent = "Verify Code";
         }
+
     });
+
+    // Back to login
+    document.getElementById("backToLogin")
+        .addEventListener("click", function () {
+
+            sessionStorage.removeItem("mfaChallengeId");
+
+        });
 
 });
