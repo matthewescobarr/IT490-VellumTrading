@@ -50,21 +50,21 @@ document.addEventListener("DOMContentLoaded", function () {
                     );
                 }
 
-                // MFA must be completed before creating a session
-                if (!result.mfa_required || !result.challenge_id) {
-                    throw new Error(
-                        "The server did not return a valid MFA challenge."
-                    );
-                }
+                if (result.mfa_required === true && result.challenge_id) {
 
-                // Store the pending challenge identifier
-                sessionStorage.setItem(
-                    "mfaChallengeId",
-                    result.challenge_id
-                );
+                // Establish pending MFA PHP session on frontend server
+                    const sessionResponse = await fetch("setSession.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                body: JSON.stringify({
+                mfa_required: true,
+                challenge_id: result.challenge_id
+        })
+    });
 
-                // Redirect to OTP verification
-                window.location.href = "verify_otp.php";
 
             } catch (error) {
 
