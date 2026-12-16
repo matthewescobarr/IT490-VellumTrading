@@ -49,9 +49,44 @@ $request['password'] = $data['password'];
 
 $client = new rabbitMQClient("testRabbitMQ.ini", "testServer");
 
-error_log("LOGIN HANDLER: Sending RabbitMQ request"); //delete
+
 $response = $client->send_request($request);
-error_log("LOGIN HANDLER: RabbitMQ response received"); //delete
+
+/*if ($response === false || !is_array($response)) {
+
+    error_log("LOGIN HANDLER: Invalid RabbitMQ response");
+
+    http_response_code(502);
+
+    echo json_encode([
+        "success" => false,
+        "message" => "RabbitMQ did not return a valid response."
+    ]);
+
+    exit;
+}
+
+// Log the response for debugging
+error_log("LOGIN HANDLER RESPONSE: " . print_r($response, true));
+
+// Return backend response to frontend
+echo json_encode($response);
+
+exit;
+*/
+if ($response === false) {
+
+    error_log("LOGIN HANDLER: RabbitMQ returned FALSE");
+
+    http_response_code(502);
+
+    echo json_encode([
+        "success" => false,
+        "message" => "RabbitMQ did not return a valid response."
+    ]);
+
+    exit;
+}
 echo json_encode($response);
 
 ?>

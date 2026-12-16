@@ -18,8 +18,8 @@ function sendOTPEmail($recipientEmail, $otp)
 
         if (
             !$config ||
-            empty($config['username']) ||
-            empty($config['password'])
+            empty($smtp['username']) ||
+            empty($smtp['password'])
         ) {
             error_log("Email configuration missing.");
             return false;
@@ -27,18 +27,15 @@ function sendOTPEmail($recipientEmail, $otp)
 
         // Gmail SMTP settings
         $mail->isSMTP();
-        $mail->Host = $smtp['host'];
+        $mail->Host = $smtp['host'] ?? 'smtp.gmail.com';
         $mail->SMTPAuth = true;
-        $mail->Username = $config['username'];
-        $mail->Password = $config['password'];
-	$mail->Port = (int)$smtp['port'];
-        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Username = $smtp['username'];
+        $mail->Password = $smtp['password'];
+	$mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+	$mail->Port = (int)($smtp['port'] ?? 587);
 
         // Sender and recipient
-        $mail->setFrom(
-            $config['email'],
-            'Vellum Trading'
-        );
+        $mail->setFrom($smtp['username'], 'Vellum Trading');
 
         $mail->addAddress($recipientEmail);
 

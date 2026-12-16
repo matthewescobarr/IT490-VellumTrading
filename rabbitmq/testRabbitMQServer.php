@@ -28,7 +28,8 @@ function sendDatabaseRequest($request)
 
     $response = $client->send_request($request);
 
-    echo "DATABASE RESPONSE RECEIVED" . PHP_EOL;
+    echo "DATABASE RESPONSE: ";
+var_dump($response);
 
     return $response;
 }
@@ -45,6 +46,10 @@ function doLogin($email, $password)
         "email" => $email,
         "password" => $password
     ]);
+	if (is_array($response) && isset($response['success']))
+	{
+		return $response;
+	}
 
 	if (is_string($response)&&trim($response) !== '') {
     return [
@@ -54,13 +59,13 @@ function doLogin($email, $password)
 }
 
 
-    if (is_array($response)
+   /* if (is_array($response)
         && ($response['success'] ?? false) === true
         && !empty($response['sessionKey'])
         && is_string($response['sessionKey'])) {
         return $response;
     }
-
+*/
     return false;
 }
 
@@ -169,6 +174,12 @@ function requestProcessor($request)
             }
 
             return doLogin($request['email'], $request['password']);
+	case "verify_otp":
+		if (empty($request['challenge_id']) || empty($request['otp']))
+		{
+			return["success" => false, "message" => "missing verification info"];
+		}
+		return sendDatabaseRequest(["type" => "verify_otp", "challenge_id" => $request['challenge_id'], "otp" => $request['otp']]);
 
         case "register":
             if (
