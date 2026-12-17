@@ -37,7 +37,6 @@ if (
     ($data["mfa_required"] ?? false) === true &&
     !empty($data["challenge_id"])
 ) {
-
     session_regenerate_id(true);
 
     $_SESSION["mfa_pending"] = true;
@@ -116,7 +115,6 @@ if (
 
 
 // Create authenticated PHP session
-
 
 session_regenerate_id(true);
 
