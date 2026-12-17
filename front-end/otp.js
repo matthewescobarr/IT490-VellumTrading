@@ -1,129 +1,133 @@
-<?php
+document.addEventListener("DOMContentLoaded", function () {
 
-session_start();
+    const otpForm = document.getElementById("otpForm");
+    const otpInput = document.getElementById("otp");
+    const otpMessage = document.getElementById("otpMessage");
 
-// User must have a pending MFA challenge
-if (!isset($_SESSION['mfa_pending']) ||
-    $_SESSION['mfa_pending'] !== true) {
+    const verifyButton = document.getElementById("verifyButton");
+    const resendButton = document.getElementById("resendOTP");
 
-    header("Location: login.php");
-    exit;
-}
+    const challengeId = sessionStorage.getItem("mfaChallengeId");
 
-?>
+    // Check for pending challenge
+    if (!challengeId) {
+        window.location.href = "login.php";
+        return;
+    }
 
-<!DOCTYPE html>
-<html lang="en">
+    // VERIFY OTP
+    otpForm.addEventListener("submit", async function (event) {
 
-<head>
+        event.preventDefault();
 
-    <meta charset="UTF-8">
+        const otp = otpInput.value.trim();
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        if (!/^\d{6}$/.test(otp)) {
 
-    <title>Vellum Trading | Verify Identity</title>
+            otpMessage.textContent =
+                "Please enter a valid six-digit code.";
 
-    <!-- Bootstrap CSS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
-        rel="stylesheet">
+            return;
+        }
 
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css">
+        verifyButton.disabled = true;
+        verifyButton.textContent = "Verifying...";
 
-</head>
+        otpMessage.textContent = "";
 
-<body>
+        try {
 
-<main class="container min-vh-100 d-flex justify-content-start align-items-center">
+            const response = await fetch(
+                "/verify_otp_handler.php",
+                {
+                    method: "POST",
 
-    <div class="card login-card p-4 p-md-5 w-100">
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
 
-        <!-- Branding -->
-        <div class="mb-4">
+                    credentials: "same-origin",
 
-            <h1 class="fw-bold">
-                Vellum Trading
-            </h1>
+                    body: JSON.stringify({
+                        challenge_id: challengeId,
+                        otp: otp
+                    })
+                }
+            );
 
-            <p class="text-muted">
-                Protecting your account with multi-factor authentication.
-            </p>
+            const result = await response.json();
 
-        </div>
+            if (!response.ok || !result.success) {
 
-        <!-- Verification Header -->
-        <h2 class="h4 mb-3">
-            Verify Your Identity
-        </h2>
+                throw new Error(
+                    result.message || "Incorrect verification code."
+                );
+            }
 
-        <p class="text-muted">
-            We've sent a six-digit verification code to your registered email address.
-        </p>
+            // OTP was verified.
+            // Now establish the authenticated session.
 
-        <!-- OTP Form -->
-        <form id="otpForm">
+            if (!result.sessionKey) {
 
-            <div class="mb-3">
+                throw new Error(
+                    "Verification succeeded, but no session was returned."
+                );
+            }
 
-                <label for="otp" class="form-label">
-                    Verification Code
-                </label>
+            const sessionResponse = await fetch(
+                "setSession.php",
+                {
+                    method: "POST",
 
-                <input
-                    type="text"
-                    class="form-control text-center"
-                    id="otp"
-                    name="otp"
-                    placeholder="Enter 6-digit code"
-                    maxlength="6"
-                    minlength="6"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    required
-                    autofocus
-                >
+                    credentials: "same-origin",
 
-            </div>
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
 
-            <!-- Verify Button -->
-            <button
-                type="submit"
-                class="btn btn-primary w-100"
-                id="verifyButton">
+                    body: JSON.stringify({
+                        sessionKey: result.sessionKey
+                    })
+                }
+            );
 
-                Verify Code
+            const sessionResult = await sessionResponse.json();
 
-            </button>
+            if (!sessionResponse.ok || !sessionResult.success) {
 
-        </form>
+                throw new Error(
+                    sessionResult.message ||
+                    "Unable to establish your session."
+                );
+            }
 
-        <!-- OTP Response Message -->
-        <div
-            id="otpMessage"
-            class="mt-3"
-            role="alert"
-            aria-live="polite">
-        </div>
+            // Clear pending challenge
+            sessionStorage.removeItem("mfaChallengeId");
 
-        <!-- Back to Login -->
-        <div class="mt-3 text-center">
+            // Redirect to dashboard
+            window.location.href = "index.php";
 
-            <a href="login.php" id="backToLogin">
-                Back to Login
-            </a>
+        } catch (error) {
 
-        </div>
+            console.error("OTP verification error:", error);
 
-    </div>
+            otpMessage.textContent =
+                error.message || "Unable to verify OTP.";
 
-</main>
+            otpInput.value = "";
 
-<!-- OTP JavaScript -->
-<script src="otp.js"></script>
+            verifyButton.disabled = false;
+            verifyButton.textContent = "Verify Code";
+        }
 
-</body>
+    });
 
-</html>
+    // Back to login
+    document.getElementById("backToLogin")
+        .addEventListener("click", function () {
+
+            sessionStorage.removeItem("mfaChallengeId");
+
+        });
+
+});
