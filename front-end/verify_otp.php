@@ -1,18 +1,20 @@
-<?php  
-session_start();  
+<?php  session_start();  
 
 // User must have a pending MFA challenge 
 
-if (     
-    !isset($\_SESSION['mfa_pending']) ||     
-    $\_SESSION['mfa_pending'] !== true ||     
-    empty($\_SESSION['challenge_id']) ) {     
+if (
+    !isset($_SESSION['mfa_pending']) ||     
+    $_SESSION['mfa_pending'] !== true ||     
+    empty($_SESSION['challenge_id']) ) {     
         header("Location: login.php");     
         exit; }  
         
         // Retrieve challenge ID from PHP session 
-        $challengeId = (string) $\_SESSION['challenge_id'];  
-    ?>
+        
+        
+        $challengeId = (string) $_SESSION['challenge_id'];  
+        
+?>
 
 <!DOCTYPE html>
 
