@@ -1,129 +1,194 @@
-<?php
+document.addEventListener("DOMContentLoaded", function () {
 
-session_start();
+// LOGIN FORM
+const loginForm = document.getElementById("loginForm");
 
-// User must have a pending MFA challenge
-if (!isset($_SESSION['mfa_pending']) ||
-    $_SESSION['mfa_pending'] !== true) {
+if (loginForm) {
 
-    header("Location: login.php");
-    exit;
+loginForm.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const loginMessage = document.getElementById("loginMessage");
+    const loginButton = loginForm.querySelector(
+        'button[type="submit"]'
+    );
+
+    loginMessage.textContent = "";
+
+    if (!email || !password) {
+        loginMessage.textContent =
+            "Please enter your email and password.";
+        return;
+    }
+
+    loginButton.disabled = true;
+    loginButton.textContent = "Signing in...";
+
+    try {
+
+        // 1. Send credentials to backend
+        const response = await fetch("/login_handler.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "Login failed."
+            );
+        }
+
+
+        // 2. Check MFA response
+        if (result.mfa_required === true && result.challenge_id) {
+
+            // Establish pending MFA PHP session
+            const sessionResponse = await fetch("setSession.php", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    mfa_required: true,
+                    challenge_id: result.challenge_id
+                })
+            });
+
+            const sessionResult = await sessionResponse.json();
+
+            if (!sessionResponse.ok || !sessionResult.success) {
+                throw new Error(
+                    sessionResult.message ||
+                    "Could not establish MFA session."
+                );
+            }
+
+
+            // 3. Save challenge ID
+            sessionStorage.setItem(
+                "mfaChallengeId",
+                result.challenge_id
+            );
+
+
+            // 4. Redirect to OTP page
+            window.location.href = "verify_otp.php";
+
+            return;
+
+        } else {
+            throw new Error(
+                "The server did not return a valid MFA challenge."
+            );
+        }
+
+    } catch (error) {
+
+        console.error("Login error:", error);
+
+        loginMessage.textContent =
+            error.message || "Unable to log in.";
+
+        loginButton.disabled = false;
+        loginButton.textContent = "Login";
+    }
+
+});
+
 }
 
-?>
 
-<!DOCTYPE html>
-<html lang="en">
+    // REGISTRATION FORM
+    // Keep your existing registration code below this point.
 
-<head>
+    const registerForm = document.getElementById("registerForm");
 
-    <meta charset="UTF-8">
+    if (registerForm) {
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        registerForm.addEventListener("submit", function (event) {
 
-    <title>Vellum Trading | Verify Identity</title>
+            event.preventDefault();
 
-    <!-- Bootstrap CSS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
-        rel="stylesheet">
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const confirmPassword =
+                document.getElementById("confirmPassword").value;
 
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css">
+            const registerMessage =
+                document.getElementById("registerMessage");
 
-</head>
+            registerMessage.textContent = "";
 
-<body>
+            if (!name || !email || !password || !confirmPassword) {
+                registerMessage.textContent =
+                    "Please fill everything out.";
+                return;
+            }
 
-<main class="container min-vh-100 d-flex justify-content-start align-items-center">
+            if (password !== confirmPassword) {
+                registerMessage.textContent =
+                    "Passwords do not match.";
+                return;
+            }
 
-    <div class="card login-card p-4 p-md-5 w-100">
+            fetch("/register_handler.php", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name: name,
+                    email: email,
+                    password: password
+                })
+            })
 
-        <!-- Branding -->
-        <div class="mb-4">
+            .then(function (response) {
+                return response.json();
+            })
 
-            <h1 class="fw-bold">
-                Vellum Trading
-            </h1>
+            .then(function (result) {
 
-            <p class="text-muted">
-                Protecting your account with multi-factor authentication.
-            </p>
+                if (result.success) {
 
-        </div>
+                    registerMessage.textContent =
+                        "Registration successful! Redirecting to login...";
 
-        <!-- Verification Header -->
-        <h2 class="h4 mb-3">
-            Verify Your Identity
-        </h2>
+                    setTimeout(function () {
+                        window.location.href = "login.php";
+                    }, 1500);
 
-        <p class="text-muted">
-            We've sent a six-digit verification code to your registered email address.
-        </p>
+                } else {
 
-        <!-- OTP Form -->
-        <form id="otpForm">
+                    registerMessage.textContent =
+                        result.message ||
+                        "User already exists. Please login.";
+                }
+            })
 
-            <div class="mb-3">
+            .catch(function (error) {
 
-                <label for="otp" class="form-label">
-                    Verification Code
-                </label>
+                console.error("Registration error:", error);
 
-                <input
-                    type="text"
-                    class="form-control text-center"
-                    id="otp"
-                    name="otp"
-                    placeholder="Enter 6-digit code"
-                    maxlength="6"
-                    minlength="6"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    required
-                    autofocus
-                >
+                registerMessage.textContent =
+                    "Unable to register. Please try again.";
+            });
 
-            </div>
+        });
+    }
 
-            <!-- Verify Button -->
-            <button
-                type="submit"
-                class="btn btn-primary w-100"
-                id="verifyButton">
-
-                Verify Code
-
-            </button>
-
-        </form>
-
-        <!-- OTP Response Message -->
-        <div
-            id="otpMessage"
-            class="mt-3"
-            role="alert"
-            aria-live="polite">
-        </div>
-
-        <!-- Back to Login -->
-        <div class="mt-3 text-center">
-
-            <a href="login.php" id="backToLogin">
-                Back to Login
-            </a>
-
-        </div>
-
-    </div>
-
-</main>
-
-<!-- OTP JavaScript -->
-<script src="otp.js"></script>
-
-</body>
-
-</html>
+});

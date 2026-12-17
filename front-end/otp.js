@@ -5,9 +5,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const otpMessage = document.getElementById("otpMessage");
 
     const verifyButton = document.getElementById("verifyButton");
-    const resendButton = document.getElementById("resendOTP");
 
-    const challengeId = sessionStorage.getItem("mfaChallengeId");
+    // Get challenge ID from PHP
+    const challengeId = otpForm.dataset.challengeId;
 
     // Check for pending challenge
     if (!challengeId) {

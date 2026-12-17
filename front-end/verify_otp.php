@@ -2,17 +2,15 @@
 
 session_start();
 
-if (
-    !isset($_SESSION['mfa_pending']) ||
-    $_SESSION['mfa_pending'] !== true ||
-    empty($_SESSION['challenge_id'])
-) {
+// User must have a pending MFA challenge
+if (!isset($_SESSION['mfa_pending']) ||
+    $_SESSION['mfa_pending'] !== true) {
+
     header("Location: login.php");
     exit;
 }
 
 ?>
-
 
 <!DOCTYPE html>
 <html lang="en">
