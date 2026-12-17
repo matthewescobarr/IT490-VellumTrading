@@ -85,7 +85,7 @@ loginForm.addEventListener("submit", async function (event) {
 
 
             // 4. Redirect to OTP page
-            window.location.href = "verify_otp.php";
+            window.location.href = "/verify_otp.php";
 
             return;
 
