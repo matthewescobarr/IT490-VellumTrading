@@ -3,17 +3,25 @@ document.addEventListener("DOMContentLoaded", function () {
     const otpForm = document.getElementById("otpForm");
     const otpInput = document.getElementById("otp");
     const otpMessage = document.getElementById("otpMessage");
-
     const verifyButton = document.getElementById("verifyButton");
+
+    // Make sure the OTP form exists
+    if (!otpForm) {
+        console.error("OTP form not found.");
+        return;
+    }
 
     // Get challenge ID from PHP
     const challengeId = otpForm.dataset.challengeId;
 
     // Check for pending challenge
     if (!challengeId) {
+        console.error("Challenge ID is missing.");
         window.location.href = "login.php";
         return;
     }
+
+    console.log("OTP challenge loaded successfully.");
 
     // VERIFY OTP
     otpForm.addEventListener("submit", async function (event) {
@@ -75,7 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const sessionResponse = await fetch(
-                "setSession.php",
+                "/setSession.php",
                 {
                     method: "POST",
 
@@ -101,9 +109,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
             }
 
-            // Clear pending challenge
-            sessionStorage.removeItem("mfaChallengeId");
-
             // Redirect to dashboard
             window.location.href = "index.php";
 
@@ -118,16 +123,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             verifyButton.disabled = false;
             verifyButton.textContent = "Verify Code";
+
         }
 
     });
-
-    // Back to login
-    document.getElementById("backToLogin")
-        .addEventListener("click", function () {
-
-            sessionStorage.removeItem("mfaChallengeId");
-
-        });
 
 });
