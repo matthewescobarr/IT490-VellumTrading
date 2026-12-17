@@ -1,7 +1,5 @@
 <?php
 
-session_start();
-
 header("Content-Type: application/json");
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -37,6 +35,8 @@ if (
     ($data["mfa_required"] ?? false) === true &&
     !empty($data["challenge_id"])
 ) {
+    session_start();
+
     session_regenerate_id(true);
 
     $_SESSION["mfa_pending"] = true;
@@ -115,6 +115,8 @@ if (
 
 
 // Create authenticated PHP session
+
+session_start();
 
 session_regenerate_id(true);
 
