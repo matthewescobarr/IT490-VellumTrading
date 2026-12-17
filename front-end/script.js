@@ -1,84 +1,124 @@
 document.addEventListener("DOMContentLoaded", function () {
 
-    // LOGIN FORM
-    const loginForm = document.getElementById("loginForm");
+// LOGIN FORM
+const loginForm = document.getElementById("loginForm");
 
-    if (loginForm) {
+if (loginForm) {
 
-        loginForm.addEventListener("submit", async function (event) {
+loginForm.addEventListener("submit", async function (event) {
 
-            event.preventDefault();
+    event.preventDefault();
 
-            const email = document.getElementById("email").value.trim();
-            const password = document.getElementById("password").value;
-            const loginMessage = document.getElementById("loginMessage");
-            const loginButton = loginForm.querySelector(
-                'button[type="submit"]'
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const loginMessage = document.getElementById("loginMessage");
+    const loginButton = loginForm.querySelector(
+        'button[type="submit"]'
+    );
+
+    loginMessage.textContent = "";
+
+    if (!email || !password) {
+        loginMessage.textContent =
+            "Please enter your email and password.";
+        return;
+    }
+
+    loginButton.disabled = true;
+    loginButton.textContent = "Signing in...";
+
+    try {
+
+        // 1. Send credentials to backend
+        const response = await fetch("/login_handler.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
+
+        const result = await response.json();
+
+        console.log("LOGIN HTTP STATUS:", response.status);
+        console.log("LOGIN RESPONSE:", result);
+        console.log("LOGIN SUCCESS:", result.success);
+        console.log("MFA REQUIRED:", result.mfa_required);
+        console.log("CHALLENGE ID:", result.challenge_id);
+        console.log("HTTP STATUS:", response.status);
+        console.log("RESPONSE DATA:", result);
+        console.log("SUCCESS VALUE:", result.success);
+
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "Login failed."
+            );
+        }
+
+
+        // 2. Check MFA response
+        if (result.mfa_required === true && result.challenge_id) {
+
+            // Establish pending MFA PHP session
+            const sessionResponse = await fetch("setSession.php", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    mfa_required: true,
+                    challenge_id: result.challenge_id
+                })
+            });
+
+            const sessionResult = await sessionResponse.json();
+
+            if (!sessionResponse.ok || !sessionResult.success) {
+                throw new Error(
+                    sessionResult.message ||
+                    "Could not establish MFA session."
+                );
+            }
+
+
+            // 3. Save challenge ID
+            sessionStorage.setItem(
+                "mfaChallengeId",
+                result.challenge_id
             );
 
-            loginMessage.textContent = "";
 
-            if (!email || !password) {
-                loginMessage.textContent =
-                    "Please enter your email and password.";
-                return;
-            }
+            // 4. Redirect to OTP page
+            window.location.href = "/verify_otp.php";
 
-            loginButton.disabled = true;
-            loginButton.textContent = "Signing in...";
+            return;
 
-            try {
+        } else {
+            throw new Error(
+                "The server did not return a valid MFA challenge."
+            );
+        }
 
-                // Send credentials to backend
-                const response = await fetch("/login_handler.php", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    credentials: "same-origin",
-                    body: JSON.stringify({
-                        email: email,
-                        password: password
-                    })
-                });
+    } catch (error) {
 
-                const result = await response.json();
+        console.error("Login error:", error);
 
-                if (!response.ok || !result.success) {
-                    throw new Error(
-                        result.message || "Login failed."
-                    );
-                }
+        loginMessage.textContent =
+            error.message || "Unable to log in.";
 
-                // MFA must be completed before creating a session
-                if (!result.mfa_required || !result.challenge_id) {
-                    throw new Error(
-                        "The server did not return a valid MFA challenge."
-                    );
-                }
-
-                // Store the pending challenge identifier
-                sessionStorage.setItem(
-                    "mfaChallengeId",
-                    result.challenge_id
-                );
-
-                // Redirect to OTP verification
-                window.location.href = "verify_otp.php";
-
-            } catch (error) {
-
-                console.error("Login error:", error);
-
-                loginMessage.textContent =
-                    error.message || "Unable to log in.";
-
-                loginButton.disabled = false;
-                loginButton.textContent = "Login";
-            }
-
-        });
+        loginButton.disabled = false;
+        loginButton.textContent = "Login";
     }
+
+});
+
+}
 
 
     // REGISTRATION FORM

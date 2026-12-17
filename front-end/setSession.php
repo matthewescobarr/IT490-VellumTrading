@@ -1,5 +1,7 @@
 <?php
 
+session_start();
+
 header("Content-Type: application/json");
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -15,8 +17,45 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 $data = json_decode(file_get_contents("php://input"), true);
 
+if (!is_array($data)) {
+    http_response_code(400);
+
+    echo json_encode([
+        "success" => false,
+        "message" => "Invalid request."
+    ]);
+
+    exit;
+}
+
+
+// ========================================
+// MFA PENDING SESSION
+// ========================================
+
 if (
-    !is_array($data) ||
+    ($data["mfa_required"] ?? false) === true &&
+    !empty($data["challenge_id"])
+) {
+
+    session_regenerate_id(true);
+
+    $_SESSION["mfa_pending"] = true;
+    $_SESSION["challenge_id"] = $data["challenge_id"];
+
+    echo json_encode([
+        "success" => true
+    ]);
+
+    exit;
+}
+
+
+// ========================================
+// NORMAL LOGIN SESSION
+// ========================================
+
+if (
     !isset($data["sessionKey"]) ||
     !is_string($data["sessionKey"]) ||
     trim($data["sessionKey"]) === ""
@@ -31,7 +70,9 @@ if (
     exit;
 }
 
-// ask the backend to validate the session key before trusting it
+
+// Validate session key with backend
+
 $payload = json_encode([
     "sessionKey" => $data["sessionKey"]
 ]);
@@ -58,6 +99,7 @@ $result = is_string($response)
     ? json_decode($response, true)
     : null;
 
+
 if (
     !is_array($result) ||
     ($result["valid"] ?? false) !== true
@@ -72,21 +114,11 @@ if (
     exit;
 }
 
-// only create the session after the backend confirms the key is valid
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
 
-if (!session_regenerate_id(true)) {
-    http_response_code(500);
+// Create authenticated PHP session
 
-    echo json_encode([
-        "success" => false,
-        "message" => "Could not establish the session."
-    ]);
 
-    exit;
-}
+session_regenerate_id(true);
 
 $_SESSION["sessionKey"] = $data["sessionKey"];
 

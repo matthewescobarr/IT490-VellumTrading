@@ -16,7 +16,6 @@
 </head>
 
 <body>
-
     <!-- Login Page -->
     <main class="container min-vh-100 d-flex justify-content-start align-items-center">
 
